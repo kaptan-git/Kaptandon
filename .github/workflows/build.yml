@@ -1,0 +1,40 @@
+
+name: Build Kaptan Client
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Kaptan-Client-source.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract source ZIP
+        run: |
+          mkdir project
+          unzip -o Kaptan-Client-source.zip -d project
+
+      - name: Find project and build
+        run: |
+          WRAPPER=$(find project -name gradlew -type f | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kaptan-Client-JAR
+          path: project/**/build/libs/*.jar
